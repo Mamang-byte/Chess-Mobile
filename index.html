@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Catur Smartphone - Pilihan Promosi</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            touch-action: none;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #222;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        /* DISPLAY AWAL / MENU UTAMA */
+        #main-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 11; 
+            transition: opacity 0.5s ease, visibility 0.5s;
+        }
+        #main-menu h1 {
+            font-size: 2.5rem;
+            color: #f0d9b5;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.6);
+        }
+        #main-menu p {
+            color: #aaa;
+            margin-bottom: 30px;
+            font-size: 1rem;
+        }
+        .btn-start {
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            background-color: #b58863;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            transition: transform 0.2s;
+        }
+
+        /* TOMBOL KEMBALI FIKS DI POJOK KIRI ATAS & TIDAK BERPUTAR */
+        .btn-back-menu {
+            position: fixed; 
+            top: 15px;
+            left: 15px;
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            background-color: #333;
+            color: #f0d9b5;
+            border: 1px solid #b58863;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 5;
+            display: none; 
+            transition: background-color 0.2s;
+        }
+        .btn-back-menu:hover {
+            background-color: #b58863;
+            color: #fff;
+        }
+
+        /* TAMPILAN IN-GAME */
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 360px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        .game-title {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #f0d9b5;
+        }
+        
+        /* Wrapper luar untuk mengunci koordinat statis */
+        .board-wrapper {
+            position: relative;
+            width: 100%;
+            padding: 20px; 
+            background-color: #1a1a1a;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        #board {
+            width: 100%;
+        }
+
+        /* Menyembunyikan notasi bawaan chessboard.js */
+        .notation-322f9 {
+            display: none !important;
+        }
+
+        /* KUSTOMISASI KOORDINAT BARU */
+        .custom-notation {
+            position: absolute;
+            font-size: 11px;
+            font-weight: bold;
+            color: #b58863;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            pointer-events: none;
+        }
+        .custom-notation.files {
+            left: 20px;
+            right: 20px;
+            height: 20px;
+        }
+        .custom-notation.files.top { top: 0; }
+        .custom-notation.files.bottom { bottom: 0; }
+
+        .custom-notation.ranks {
+            top: 20px;
+            bottom: 20px;
+            width: 20px;
+            flex-direction: column;
+        }
+        .custom-notation.ranks.left { left: 0; }
+        .custom-notation.ranks.right { right: 0; }
+
+        .custom-notation span {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ANIMASI ROTASI INSTAN PAPAN DAN BIDAK */
+        .square-55d63, .piece-4a7a5 {
+            transition: none !important; 
+        }
+
+        .turn-black-active .square-55d63 {
+            transform: rotate(180deg) !important;
+        }
+        .turn-black-active .piece-4a7a5 {
+            transform: rotate(180deg) !important;
+        }
+
+        /* KELAS CSS INI SEKARANG DIKOSONGKAN AGAR TOMBOL TETAP DIAM DAN TEGAK LURUS */
+        .turn-black-btn-active {
+            /* Kosong tanpa efek transform */
+        }
+
+        .info-panel {
+            margin-top: 15px;
+            text-align: center;
+            width: 100%;
+        }
+        #status {
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+            font-weight: bold;
+            color: #fff;
+        }
+        .control-btns {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+        button.game-btn {
+            flex: 1;
+            padding: 12px 10px;
+            font-size: 0.9rem;
+            background-color: #b58863;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        #rotateToggleBtn {
+            background-color: #444;
+            border: 2px solid #b58863;
+        }
+        #rotateToggleBtn.active {
+            background-color: #4CAF50;
+            border-color: #4CAF50;
+        }
+
+        /* HIGHLIGHTS / BOLA PETUNJUK GERAKAN */
+        .highlight-selected {
+            background-color: rgba(247, 247, 105, 0.6) !important;
+        }
+        .highlight-hint {
+            position: relative;
+        }
+        .highlight-hint::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24%;
+            height: 24%;
+            background-color: rgba(0, 0, 0, 0.35);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .highlight-capture::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 85%;
+            height: 85%;
+            border: 4px solid rgba(0, 0, 0, 0.35);
+            background-color: transparent;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* MODAL POPUP PROMOSI */
+        #promotion-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+        .promotion-content {
+            background-color: #333;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            border: 2px solid #b58863;
+        }
+        .promotion-content p {
+            margin-bottom: 15px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: #f0d9b5;
+        }
+        .promotion-options {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        .promo-choice {
+            width: 60px;
+            height: 60px;
+            background-color: #f0d9b5;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+        .promo-choice:hover {
+            background-color: #b58863;
+        }
+        .promo-choice img {
+            width: 90%;
+            height: 90%;
+        }
+        /* Kode khusus memutar huruf + mengunci posisi center di tempatnya */
+.custom-notation .terbalik {
+    transform: rotate(180deg);
+    display: inline-flex;          /* Menggunakan inline-flex agar rotasi stabil */
+    justify-content: center;       /* Center horizontal di dalam kotak huruf */
+    align-items: center;           /* Center vertikal di dalam kotak huruf */
+    width: 100%;                   /* Memakai seluruh lebar ruang yang tersedia */
+    text-align: center;
+}
+    </style>
+</head>
+<body>
+
+    <button class="btn-back-menu" id="backToMenuBtn">&lt; Kembali</button>
+
+    <div id="main-menu">
+        <h1>CHESS MOBILE</h1>
+        <p>Created by Mamang_14</p>
+        <button class="btn-start" id="startGameBtn">Mulai Game</button>
+    </div>
+
+    <div id="game-container">
+        <div class="game-title">Catur Smartphone</div>
+        
+        <div class="board-wrapper">
+        <!-- Notasi Huruf (A-H) Terbalik & Center -->
+<div class="custom-notation files top">
+    <span class="terbalik">a</span>
+    <span class="terbalik">b</span>
+    <span class="terbalik">c</span>
+    <span class="terbalik">d</span>
+    <span class="terbalik">e</span>
+    <span class="terbalik">f</span>
+    <span class="terbalik">g</span>
+    <span class="terbalik">h</span>
+</div>
+            <div class="custom-notation ranks left">
+                <span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+            </div>
+            
+            <div id="board"></div>
+            
+            <!-- Notasi Angka (1-8) Terbalik & Center -->
+<div class="custom-notation ranks right">
+    <span class="terbalik">8</span>
+    <span class="terbalik">7</span>
+    <span class="terbalik">6</span>
+    <span class="terbalik">5</span>
+    <span class="terbalik">4</span>
+    <span class="terbalik">3</span>
+    <span class="terbalik">2</span>
+    <span class="terbalik">1</span>
+</div>
+            <div class="custom-notation files bottom">
+                <span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div id="status">Giliran: Putih</div>
+            <div class="control-btns">
+                <button id="resetBtn" class="game-btn">Mulai Ulang</button>
+                <button id="rotateToggleBtn" class="game-btn active">Putar Layar: ON</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="promotion-modal">
+        <div class="promotion-content">
+            <p>Pilih Promosi Bidak:</p>
+            <div class="promotion-options" id="promo-options-container">
+                </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+
+    <script>
+        let board = null;
+        const game = new Chess();
+        const $status = $('#status');
+        let selectedSquare = null;
+        let isAutoRotate = true;
+        
+        let pendingMoveData = null; 
+
+        const pieceThemeUrl = 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png';
+
+        // Tombol Mulai Game
+        $('#startGameBtn').on('click', function() {
+            $('#main-menu').css({ 'opacity': '0', 'visibility': 'hidden' });
+            $('#game-container').css('opacity', '1');
+            $('#backToMenuBtn').show(); 
+            setTimeout(() => { board.resize(); }, 200);
+        });
+
+        // Handler Klik Tombol Kembali
+        $('#backToMenuBtn').on('click', function() {
+            $('#main-menu').css({ 'opacity': '1', 'visibility': 'visible' });
+            $('#game-container').css('opacity', '0');
+            $(this).hide(); 
+        });
+
+        function removeHighlights() {
+            $('#board .square-55d63').removeClass('highlight-hint highlight-capture highlight-selected');
+        }
+
+        function addHighlight(square, className) {
+            $('#board .square-' + square).addClass(className);
+        }
+
+        function isPromotionMove(from, to) {
+            const piece = game.get(from);
+            if (!piece || piece.type !== 'p') return false; 
+            
+            if (piece.color === 'w' && to.endsWith('8')) return true;
+            if (piece.color === 'b' && to.endsWith('1')) return true;
+            
+            return false;
+        }
+
+        function showPromotionModal(color) {
+            const container = $('#promo-options-container');
+            container.empty();
+
+            const pColor = color; 
+            const choices = [
+                { type: 'q', imgName: pColor + 'Q' }, 
+                { type: 'r', imgName: pColor + 'R' }, 
+                { type: 'b', imgName: pColor + 'B' }, 
+                { type: 'n', imgName: pColor + 'N' }  
+            ];
+
+            choices.forEach(choice => {
+                const imgUrl = pieceThemeUrl.replace('{piece}', choice.imgName);
+                const btnHtml = `<div class="promo-choice" data-piece="${choice.type}">
+                                    <img src="${imgUrl}" alt="${choice.type}">
+                                 </div>`;
+                container.append(btnHtml);
+            });
+
+            if (isAutoRotate && game.turn() === 'b') {
+                $('.promotion-content').css('transform', 'rotate(180deg)');
+            } else {
+                $('.promotion-content').css('transform', 'rotate(0deg)');
+            }
+
+            $('#promotion-modal').css('display', 'flex');
+        }
+
+        function onSquareClick(square) {
+            if (game.game_over()) return;
+
+            let piece = game.get(square);
+
+            if (selectedSquare === null || (piece && piece.color === game.turn())) {
+                if (piece && piece.color === game.turn()) {
+                    removeHighlights();
+                    selectedSquare = square;
+                    
+                    addHighlight(square, 'highlight-selected');
+
+                    let moves = game.moves({ square: square, verbose: true });
+                    moves.forEach(move => {
+                        if (game.get(move.to)) {
+                            addHighlight(move.to, 'highlight-capture');
+                        } else {
+                            addHighlight(move.to, 'highlight-hint');
+                        }
+                    });
+                }
+                return;
+            }
+
+            const fromSquare = selectedSquare;
+            const toSquare = square;
+
+            let moves = game.moves({ square: fromSquare, verbose: true });
+            let legalMove = moves.find(m => m.to === toSquare);
+
+            if (legalMove) {
+                if (isPromotionMove(fromSquare, toSquare)) {
+                    pendingMoveData = { from: fromSquare, to: toSquare };
+                    showPromotionModal(game.turn());
+                    removeHighlights();
+                    selectedSquare = null;
+                    return; 
+                }
+
+                let move = game.move({
+                    from: fromSquare,
+                    to: toSquare
+                });
+
+                if (move !== null) {
+                    board.position(game.fen(), true); 
+                    updateStatus();
+                }
+            }
+
+            removeHighlights();
+            selectedSquare = null;
+        }
+
+        $('#promo-options-container').on('click', '.promo-choice', function() {
+            const chosenPiece = $(this).attr('data-piece');
+            $('#promotion-modal').css('display', 'none');
+
+            if (pendingMoveData) {
+                let move = game.move({
+                    from: pendingMoveData.from,
+                    to: pendingMoveData.to,
+                    promotion: chosenPiece 
+                });
+
+                if (move !== null) {
+                    board.position(game.fen(), true);
+                    updateStatus();
+                }
+                pendingMoveData = null;
+            }
+        });
+
+        function applyGlobalPieceRotation() {
+            const boardContainer = $('#board');
+            const backBtn = $('#backToMenuBtn');
+            
+            if (isAutoRotate && game.turn() === 'b') {
+                boardContainer.addClass('turn-black-active');
+                backBtn.addClass('turn-black-btn-active');
+            } else {
+                boardContainer.removeClass('turn-black-active');
+                backBtn.removeClass('turn-black-btn-active');
+            }
+        }
+
+        function updateStatus() {
+            let status = '';
+            let moveColor = (game.turn() === 'b') ? 'Hitam' : 'Putih';
+
+            if (game.in_checkmate()) {
+                status = `Game Over! ${moveColor} kena Skakmat.`;
+            } else if (game.in_draw()) {
+                status = 'Game Over! Hasil Remis.';
+            } else {
+                status = `Giliran: ${moveColor}`;
+                if (game.in_check()) {
+                    status += ' (SKAK!)';
+                }
+            }
+            $status.html(status);
+            
+            applyGlobalPieceRotation();
+        }
+
+        const config = {
+            draggable: false, 
+            position: 'start',
+            showNotation: false, 
+            pieceTheme: pieceThemeUrl,
+            onMoveEnd: function() {
+                applyGlobalPieceRotation();
+            }
+        };
+
+        board = Chessboard('board', config);
+        updateStatus();
+
+        $('#board').on('click', '.square-55d63', function() {
+            let square = $(this).attr('data-square');
+            onSquareClick(square);
+        });
+
+        $('#rotateToggleBtn').on('click', function() {
+            isAutoRotate = !isAutoRotate;
+            if (isAutoRotate) {
+                $(this).addClass('active').text('Putar Layar: ON');
+                applyGlobalPieceRotation();
+            } else {
+                $(this).removeClass('active').text('Putar Layar: OFF');
+                applyGlobalPieceRotation();
+            }
+        });
+
+        $('#resetBtn').on('click', function() {
+            removeHighlights();
+            selectedSquare = null;
+            pendingMoveData = null;
+            game.reset();
+            board.start();
+            updateStatus();
+        });
+
+        $(window).resize(board.resize);
+    </script>
+</body>
+</html>
